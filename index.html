@@ -1,0 +1,319 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Will you be my Valentine?</title>
+  <style>
+    :root { --card-w: 560px; }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+      background: radial-gradient(circle at 20% 10%, #ffd6e7 0 20%, transparent 21%),
+                  radial-gradient(circle at 80% 30%, #ffe6f1 0 20%, transparent 21%),
+                  linear-gradient(135deg, #fff0f6, #ffeef5);
+      overflow: hidden;
+    }
+
+    /* Floating hearts (subtle) */
+    .heart {
+      position: absolute;
+      width: 18px; height: 18px;
+      transform: rotate(45deg);
+      background: rgba(255, 105, 180, 0.18);
+      border-radius: 4px;
+      animation: floatUp linear infinite;
+      pointer-events: none;
+    }
+    .heart::before, .heart::after {
+      content: "";
+      position: absolute;
+      width: 18px; height: 18px;
+      background: inherit;
+      border-radius: 50%;
+    }
+    .heart::before { left: -9px; top: 0; }
+    .heart::after  { left: 0; top: -9px; }
+    @keyframes floatUp {
+      from { transform: translateY(30vh) rotate(45deg); opacity: 0; }
+      10%  { opacity: 1; }
+      to   { transform: translateY(-120vh) rotate(45deg); opacity: 0; }
+    }
+
+    .card {
+      width: min(var(--card-w), calc(100vw - 28px));
+      background: rgba(255,255,255,0.75);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 105, 180, 0.25);
+      border-radius: 24px;
+      padding: 26px 22px;
+      box-shadow: 0 18px 50px rgba(0,0,0,0.12);
+      position: relative;
+    }
+
+    h1 {
+      margin: 0 0 6px;
+      font-size: clamp(26px, 4vw, 36px);
+      letter-spacing: -0.02em;
+    }
+    p {
+      margin: 0 0 18px;
+      opacity: 0.8;
+      line-height: 1.35;
+    }
+
+    .buttons-area {
+      position: relative;
+      height: 92px;
+      margin-top: 8px;
+      border-radius: 18px;
+      background: rgba(255, 192, 203, 0.18);
+      border: 1px dashed rgba(255, 105, 180, 0.25);
+      overflow: hidden;
+    }
+
+    .btn {
+      border: 0;
+      padding: 14px 18px;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 16px;
+      cursor: pointer;
+      user-select: none;
+      touch-action: manipulation;
+      transition: transform 0.08s ease;
+      box-shadow: 0 10px 26px rgba(0,0,0,0.12);
+    }
+    .btn:active { transform: scale(0.98); }
+
+    .yes {
+      position: absolute;
+      left: 18px;
+      top: 50%;
+      transform: translateY(-50%);
+      background: linear-gradient(135deg, #ff4d8d, #ff7ab2);
+      color: white;
+    }
+
+    .no {
+      position: absolute;
+      right: 18px;
+      top: 50%;
+      transform: translateY(-50%);
+      background: white;
+      color: #ff2f7d;
+      border: 2px solid rgba(255, 47, 125, 0.45);
+    }
+
+    .reveal {
+      display: none;
+      margin-top: 18px;
+      text-align: center;
+    }
+    .reveal h2 {
+      margin: 10px 0 10px;
+      font-size: clamp(20px, 3vw, 26px);
+    }
+    .photo {
+      width: 100%;
+      max-height: 420px;
+      object-fit: cover;
+      border-radius: 18px;
+      border: 1px solid rgba(0,0,0,0.08);
+      box-shadow: 0 16px 40px rgba(0,0,0,0.14);
+    }
+
+    .confetti {
+      position: absolute;
+      inset: -20px;
+      pointer-events: none;
+      display: none;
+    }
+    .confetti i {
+      position: absolute;
+      width: 8px; height: 14px;
+      border-radius: 3px;
+      opacity: 0.9;
+      animation: confettiFall 900ms ease-out forwards;
+    }
+    @keyframes confettiFall {
+      from { transform: translateY(-30px) rotate(0deg); }
+      to   { transform: translateY(320px) rotate(520deg); opacity: 0; }
+    }
+
+    .footer {
+      margin-top: 14px;
+      font-size: 12px;
+      opacity: 0.6;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <div id="hearts"></div>
+
+  <div class="card" id="card">
+    <div class="confetti" id="confetti"></div>
+
+    <h1>Will you be my Valentine? 💘</h1>
+    <p>Choose wisely…</p>
+
+    <div class="buttons-area" id="arena" aria-label="Valentine choice">
+      <button class="btn yes" id="yesBtn">Yes</button>
+      <button class="btn no" id="noBtn" aria-label="No (if you can catch it)">No</button>
+    </div>
+
+    <div class="reveal" id="reveal">
+      <h2>YAYYYYY! I love you ❤️</h2>
+      <img class="photo" id="weddingPhoto" alt="Our wedding photo" src="wedding.jpg" />
+    </div>
+
+    <div class="footer">Tip: put <b>wedding.jpg</b> in the same folder as this file.</div>
+  </div>
+
+  <script>
+    // ---- Customize these if you want ----
+    const PHOTO_SRC = "wedding.jpg"; // change if your file name differs (e.g., "assets/ourphoto.png")
+    const DODGE_DISTANCE = 90;       // how close the cursor gets before "No" runs away
+    const MOVE_COOLDOWN_MS = 250;    // prevents jitter
+
+    const arena = document.getElementById("arena");
+    const noBtn = document.getElementById("noBtn");
+    const yesBtn = document.getElementById("yesBtn");
+    const reveal = document.getElementById("reveal");
+    const photo = document.getElementById("weddingPhoto");
+    const confetti = document.getElementById("confetti");
+
+    photo.src = PHOTO_SRC;
+
+    let lastMoveAt = 0;
+
+    function clamp(n, min, max) { return Math.max(min, Math.min(max, n)); }
+
+    function placeNoRandom(avoidPoint = null) {
+      const now = Date.now();
+      if (now - lastMoveAt < MOVE_COOLDOWN_MS) return;
+      lastMoveAt = now;
+
+      const arenaRect = arena.getBoundingClientRect();
+      const btnRect = noBtn.getBoundingClientRect();
+
+      const maxX = arenaRect.width - btnRect.width - 10;
+      const maxY = arenaRect.height - btnRect.height - 10;
+
+      // Try a few times to keep it away from the pointer
+      for (let i = 0; i < 10; i++) {
+        const x = 10 + Math.random() * clamp(maxX, 10, maxX);
+        const y = 10 + Math.random() * clamp(maxY, 10, maxY);
+
+        if (!avoidPoint) {
+          noBtn.style.left = `${x}px`;
+          noBtn.style.top = `${y}px`;
+          noBtn.style.right = "auto";
+          noBtn.style.transform = "none";
+          return;
+        }
+
+        // distance from candidate center to pointer
+        const cx = arenaRect.left + x + btnRect.width / 2;
+        const cy = arenaRect.top + y + btnRect.height / 2;
+        const dx = cx - avoidPoint.x;
+        const dy = cy - avoidPoint.y;
+        const dist = Math.hypot(dx, dy);
+
+        if (dist > DODGE_DISTANCE * 1.2) {
+          noBtn.style.left = `${x}px`;
+          noBtn.style.top = `${y}px`;
+          noBtn.style.right = "auto";
+          noBtn.style.transform = "none";
+          return;
+        }
+      }
+
+      // fallback
+      noBtn.style.left = `12px`;
+      noBtn.style.top = `12px`;
+      noBtn.style.right = "auto";
+      noBtn.style.transform = "none";
+    }
+
+    function getBtnCenterRect(el) {
+      const r = el.getBoundingClientRect();
+      return { x: r.left + r.width / 2, y: r.top + r.height / 2, w: r.width, h: r.height };
+    }
+
+    // Dodge when pointer gets close (desktop + mobile pointers)
+    arena.addEventListener("pointermove", (e) => {
+      const btn = getBtnCenterRect(noBtn);
+      const dist = Math.hypot(btn.x - e.clientX, btn.y - e.clientY);
+      if (dist < DODGE_DISTANCE) placeNoRandom({ x: e.clientX, y: e.clientY });
+    });
+
+    // Dodge on hover/enter too
+    noBtn.addEventListener("pointerenter", (e) => placeNoRandom({ x: e.clientX, y: e.clientY }));
+
+    // If she somehow clicks/taps, still dodge
+    noBtn.addEventListener("pointerdown", (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      placeNoRandom({ x: e.clientX, y: e.clientY });
+    });
+    noBtn.addEventListener("click", (e) => {
+      e.preventDefault();
+      placeNoRandom({ x: e.clientX, y: e.clientY });
+    });
+
+    // YES reveal
+    yesBtn.addEventListener("click", () => {
+      arena.style.display = "none";
+      reveal.style.display = "block";
+      popConfetti();
+    });
+
+    // Simple confetti burst
+    function popConfetti() {
+      confetti.innerHTML = "";
+      confetti.style.display = "block";
+
+      const colors = ["#ff4d8d", "#ffb3d1", "#ffd166", "#8bd3ff", "#b8f2e6", "#cdb4db"];
+      const w = confetti.clientWidth;
+      const h = confetti.clientHeight;
+
+      for (let i = 0; i < 80; i++) {
+        const piece = document.createElement("i");
+        piece.style.left = Math.random() * w + "px";
+        piece.style.top = Math.random() * 30 + "px";
+        piece.style.background = colors[Math.floor(Math.random() * colors.length)];
+        piece.style.transform = `rotate(${Math.random() * 180}deg)`;
+        piece.style.animationDelay = (Math.random() * 120) + "ms";
+        confetti.appendChild(piece);
+      }
+
+      setTimeout(() => { confetti.style.display = "none"; }, 1100);
+    }
+
+    // Make a few floating hearts in the background
+    const heartsHost = document.getElementById("hearts");
+    for (let i = 0; i < 18; i++) {
+      const h = document.createElement("div");
+      h.className = "heart";
+      h.style.left = Math.random() * 100 + "vw";
+      h.style.top = (60 + Math.random() * 60) + "vh";
+      h.style.animationDuration = (6 + Math.random() * 7) + "s";
+      h.style.animationDelay = (Math.random() * 3) + "s";
+      h.style.scale = (0.8 + Math.random() * 1.4);
+      heartsHost.appendChild(h);
+    }
+
+    // Initial slight move so it's not perfectly predictable
+    setTimeout(() => placeNoRandom(), 250);
+
+    // Reposition if window resizes
+    window.addEventListener("resize", () => placeNoRandom());
+  </script>
+</body>
+</html>
